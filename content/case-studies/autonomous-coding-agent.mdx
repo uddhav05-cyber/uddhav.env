@@ -1,0 +1,23 @@
+## Walk through a repository task
+
+1. Give the runner a workspace and a small maintenance task. Discovery and search surface candidate files, and the context layer fits the relevant excerpts into a token budget.
+2. The orchestrator calls the model through a provider adapter. The model can propose a tool operation. The tool and workspace layers own validation and filesystem access.
+3. The loop records state and can stop when its time or iteration budget runs out. Check the resulting diff yourself. A complete verification and recovery workflow is outside this case study's proven path. [Architecture and current status](https://github.com/uddhav05-cyber/autonomous-coding-agent/blob/c6af49cae2cd36579abe43d1eb6fcf4dc57679ba/ARCHITECTURE.md)
+
+## Why I made these choices
+
+I started with a single orchestrator so there is one place to trace timeouts and tool decisions. The decision log postpones multiple agents until evaluation shows that they help. I also selected bounded repository context before invoking the model. Sending the entire tree would make cost depend heavily on repository size. The repository later integrated context reuse decisions, creating an additional requirement to invalidate stale context after edits. [Decision log](https://github.com/uddhav05-cyber/autonomous-coding-agent/blob/c6af49cae2cd36579abe43d1eb6fcf4dc57679ba/DECISIONS.md) · [Context reuse commit](https://github.com/uddhav05-cyber/autonomous-coding-agent/commit/3a3e5d9cb8d1ea72f4ba4c7cc913d7b479c4eab4)
+
+## Two failure cases I can point to
+
+**A slow model stalls the run.** The timeout test deliberately takes 200 ms against a 100 ms budget and checks that the final state is timed out. Before adding retries I would add a test for cancellation with a tool operation pending, so a reported stop and late side effects can be reconciled. [Timeout test](https://github.com/uddhav05-cyber/autonomous-coding-agent/blob/c6af49cae2cd36579abe43d1eb6fcf4dc57679ba/tests/unit/agentorchestrator/test_timeout_isolated.py)
+
+**A filesystem mistake crosses a repository boundary.** Workspace validation tests check that operations stay in the configured tree, and writes replace files atomically. A sequence of several edits still needs its own review and recovery. I would also rerun the boundary tests on Windows whenever path handling changes. [Workspace manager tests](https://github.com/uddhav05-cyber/autonomous-coding-agent/blob/c6af49cae2cd36579abe43d1eb6fcf4dc57679ba/tests/unit/workspace/test_manager.py)
+
+## What I would measure
+
+- **Verified task success** from independent tests on a held-out repository suite.
+- **Hands-on minutes per accepted change** against developer-only work on matched tasks.
+- **Cost per verified change** from model token counters and billing, including failed attempts.
+
+For a 10× batch, run isolated workspaces behind a bounded job queue and measure model wait, context size, and terminal outcomes before increasing concurrency. [Local setup and tests](https://github.com/uddhav05-cyber/autonomous-coding-agent/blob/c6af49cae2cd36579abe43d1eb6fcf4dc57679ba/README.md)

@@ -1,4 +1,5 @@
 import Image from 'next/image';
+import Link from 'next/link';
 import { FaGithub } from 'react-icons/fa';
 import { BsPuzzleFill } from 'react-icons/bs';
 import { PROJECT_DATA } from '@/features/projects/infrastructure/projectData';
@@ -27,18 +28,29 @@ export function PersonalProjectsShowcase() {
                                 </p>
                             </div>
 
-                            {project.link && (
-                                <a
-                                    href={project.link}
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                    aria-label={`View ${project.title} on GitHub`}
-                                    className="inline-flex items-center gap-2 rounded-lg border border-border bg-background px-4 py-2 text-sm font-bold uppercase tracking-wider transition-all duration-300 hover:bg-foreground hover:text-background hover:scale-105 active:scale-95"
-                                >
-                                    <span>Repo</span>
-                                    <FaGithub className="h-4 w-4" />
-                                </a>
-                            )}
+                            <div className="flex flex-wrap gap-3">
+                                {project.caseStudyHref && (
+                                    <Link
+                                        href={project.caseStudyHref}
+                                        aria-label={`Read ${project.title} case study`}
+                                        className="inline-flex min-h-11 items-center rounded-lg border border-border bg-foreground px-4 py-2 text-sm font-bold uppercase tracking-wider text-background transition-colors hover:bg-primary hover:text-primary-foreground"
+                                    >
+                                        Case study
+                                    </Link>
+                                )}
+                                {project.link && (
+                                    <a
+                                        href={project.link}
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        aria-label={`View ${project.title} on GitHub`}
+                                        className="inline-flex items-center gap-2 rounded-lg border border-border bg-background px-4 py-2 text-sm font-bold uppercase tracking-wider transition-all duration-300 hover:bg-foreground hover:text-background hover:scale-105 active:scale-95"
+                                    >
+                                        <span>Repo</span>
+                                        <FaGithub className="h-4 w-4" />
+                                    </a>
+                                )}
+                            </div>
 
                             <div className="flex flex-wrap gap-2 pt-2">
                                 {project.languages.map((tag) => (

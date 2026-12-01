@@ -9,13 +9,19 @@ import { PROJECT_DATA } from '@/features/projects/infrastructure/projectData';
 import { EXPERIENCES } from '@/lib/constants/experiences';
 import { TypewriterHeadline } from './TypewriterHeadline';
 
-function Row({ id, index, label, children }: { id: string; index: string; label: string; children: ReactNode }) {
+function HomeSection({ id, label, title, accentLabel = false, children }: {
+  id: string;
+  label: string;
+  title: string;
+  accentLabel?: boolean;
+  children: ReactNode;
+}) {
   return (
-    <section id={id} className="grid scroll-mt-20 gap-3 border-t border-border py-12 sm:py-16 md:grid-cols-[180px_minmax(0,1fr)] md:gap-6">
-      <p className="pt-2 font-mono text-xs uppercase tracking-wider text-muted-foreground">
-        <span className="mb-1 block text-primary">{index}</span>
-        {label}
-      </p>
+    <section id={id} aria-labelledby={`${id}-heading`} className="scroll-mt-20 border-t border-border py-12 sm:py-16">
+      <header className="mb-6 space-y-2 sm:mb-8">
+        <p className={`font-mono text-xs uppercase tracking-wider ${accentLabel ? 'text-primary' : 'text-muted-foreground'}`}>{label}</p>
+        <h2 id={`${id}-heading`} className="font-display text-4xl leading-tight sm:text-5xl">{title}</h2>
+      </header>
       <div className="min-w-0 [overflow-wrap:anywhere]">{children}</div>
     </section>
   );
@@ -63,9 +69,8 @@ export function AboutSection() {
     ['2', 'Internships'],
   ];
   return (
-    <Row id="about" index="01" label="About">
-      <h2 className="font-display text-4xl leading-tight">Hi, I&apos;m Uddhav.</h2>
-      <p className="mt-5 max-w-2xl text-lg leading-8">
+    <HomeSection id="about" label="About" title="Hi, I'm Uddhav." accentLabel>
+      <p className="max-w-2xl text-lg leading-8">
         I&apos;m a B.Tech Computer Engineering student in Pune who got hooked on AI the moment a model did something I didn&apos;t expect. Since then I&apos;ve been building: realtime classroom tools, learning platforms and small ML projects, and writing about what breaks along the way.
       </p>
       <p className="mt-4 max-w-2xl text-lg leading-8">
@@ -79,13 +84,13 @@ export function AboutSection() {
           </div>
         ))}
       </dl>
-    </Row>
+    </HomeSection>
   );
 }
 
 export function ExperienceSection() {
   return (
-    <Row id="experience" index="02" label="Experience">
+    <HomeSection id="experience" label="Experience" title="Work and contributions" accentLabel>
       <ol className="border-t border-border">
         {EXPERIENCES.slice(0, 5).map((item) => (
           <li key={`${item.company}-${item.year}`} className="border-b border-border py-6">
@@ -102,7 +107,7 @@ export function ExperienceSection() {
         ))}
       </ol>
       <p className="mt-6 font-mono text-xs uppercase tracking-wider"><Link href="/experience" className="hover:text-primary">Full experience →</Link></p>
-    </Row>
+    </HomeSection>
   );
 }
 
@@ -112,44 +117,51 @@ export function SelectedWork() {
     .map((id) => PROJECT_DATA.find((project) => project.id === id))
     .filter((project): project is (typeof PROJECT_DATA)[number] => Boolean(project));
   return (
-    <Row id="projects" index="03" label="Tools & Projects">
+    <HomeSection id="projects" label="Tools & Projects" title="Selected work" accentLabel>
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
         {projects.map((project, i) => {
           const body = (
             <>
               <div className="relative aspect-video overflow-hidden border-b border-border bg-background">
-                <Image src={project.image} alt={`${project.title} screenshot`} fill sizes="(min-width: 1024px) 30vw, 100vw" className="object-cover object-top" />
+                <Image src={project.image} alt="" fill sizes="(min-width: 1024px) 30vw, 100vw" className="object-cover object-top" />
               </div>
               <div className="flex flex-1 flex-col p-6">
                 <div className="mb-3 flex justify-between font-mono text-xs uppercase tracking-wider text-muted-foreground">
                   <span>0{i + 1}</span>
-                  <span className="group-hover:text-primary">{project.link ? 'View ↗' : ''}</span>
+                  <span className="group-hover:text-primary">{project.link && !project.caseStudyHref ? 'View ↗' : ''}</span>
                 </div>
                 <h3 className="font-display text-2xl leading-tight">{project.title}</h3>
                 <p className="mt-2 flex-1 text-[15px] leading-7 text-muted-foreground">{project.summary}</p>
                 <Chips items={project.languages.slice(0, 5)} />
+                {project.caseStudyHref && (
+                  <div className="mt-4 flex flex-wrap gap-x-4 gap-y-2">
+                    <Link href={project.caseStudyHref} aria-label={`Read ${project.title} case study`} className="inline-flex min-h-11 items-center rounded-full border border-border px-4 text-sm font-medium hover:border-primary hover:text-primary">Case study</Link>
+                    {project.link && (
+                      <a href={project.link} target="_blank" rel="noopener noreferrer" aria-label={`View ${project.title} on GitHub`} className="inline-flex min-h-11 items-center text-sm text-muted-foreground underline underline-offset-4 hover:text-primary">GitHub</a>
+                    )}
+                  </div>
+                )}
               </div>
             </>
           );
           const cls = 'group flex flex-col overflow-hidden rounded-md border border-border bg-card transition duration-200 hover:-translate-y-0.5 hover:border-primary';
-          return project.link
+          return project.link && !project.caseStudyHref
             ? <a key={project.id} href={project.link} target="_blank" rel="noreferrer" className={cls}>{body}</a>
             : <article key={project.id} className={cls}>{body}</article>;
         })}
       </div>
       <p className="mt-6 font-mono text-xs uppercase tracking-wider"><Link href="/project" className="hover:text-primary">All projects →</Link></p>
-    </Row>
+    </HomeSection>
   );
 }
 
 export function NowFocus() {
   return (
-    <Row id="now" index="04" label="Now / Focus">
+    <HomeSection id="now" label="Now / Focus" title="What I'm building toward.">
       <div className="rounded-md border border-border border-l-[3px] border-l-primary bg-card p-5 sm:p-8">
-        <h2 className="font-display text-3xl leading-tight sm:text-4xl">What I&apos;m building toward.</h2>
-        <p className="mt-4 max-w-2xl text-lg leading-8">AI agents that take real actions, realtime AI interfaces, and the dependable infrastructure underneath them.</p>
+        <p className="max-w-2xl text-lg leading-8">AI agents that take real actions, realtime AI interfaces, and the dependable infrastructure underneath them.</p>
         <Chips items={['AI agents', 'Realtime systems', 'Applied ML', 'Next.js architecture']} />
       </div>
-    </Row>
+    </HomeSection>
   );
 }

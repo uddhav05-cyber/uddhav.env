@@ -17,12 +17,12 @@ export function SiteFooter() {
       <div className="grid gap-10 sm:grid-cols-[1fr_auto]">
         <div className="space-y-5">
           <div>
-            <p className="text-sm text-foreground">Uddhav Bhople</p>
-            <p className="mt-2 max-w-sm leading-6">
+            <p className="text-sm text-[color:color-mix(in_srgb,var(--primary)_80%,var(--foreground))]">Uddhav Bhople</p>
+            <p className="mt-2 max-w-sm leading-6 text-foreground/90">
               Building reliable AI agents, realtime products, and thoughtful software.
             </p>
           </div>
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-foreground/75">
             <span>© {new Date().getFullYear()} Uddhav Bhople</span>
             <span>Pune · UTC+05:30</span>
           </div>
