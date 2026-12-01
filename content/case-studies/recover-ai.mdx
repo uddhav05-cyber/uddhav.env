@@ -1,0 +1,34 @@
+## Walk through one failed payment
+
+1. **Record the failure.** The FastAPI webhook verifies the signature over the raw body, then uses the Razorpay event ID as a unique PostgreSQL key. A redelivery does not create a second event. The handler acknowledges the event after it is stored as `pending`.
+2. **Decide what to do.** In the demo, the synthetic runner calls the recovery pipeline directly. For an insufficient-funds decline, the rules classify the failure and the policy proposes a retry after six hours. The guardrail checks mandate status, the retry count, and the time since the last attempt before allowing it to be scheduled.
+3. **Check the outcome.** The retry worker claims the due row, records its intent, and checks the subscription status. It does not submit a new charge. The simulated gateway can report the subscription as active, which is enough for the demo to count a recovery. A production report would need a matched settlement.
+4. **Give the operator an explanation.** The dashboard reads the result and audit history from PostgreSQL. A revoked mandate escalates to manual review. An expired card can lead to a payment link once the action passes the guardrail and its intent has been committed.
+
+## Why I made these choices
+
+- **PostgreSQL for ingestion and delayed work.** A unique key handles redelivery across processes. A row lock lets workers claim scheduled work without adding a separate queue for the demo. The trade-off is that an abandoned claim needs a recovery process. [Webhook ingestion](https://github.com/uddhav05-cyber/Recover.ai/commit/df25abf) · [Retry scheduler](https://github.com/uddhav05-cyber/Recover.ai/commit/7f05f18)
+- **A deterministic gate before the gateway.** Rules classify clear declines. The diagnosis layer accepts an optional classifier for ambiguous ones, but action limits live in code and apply independently of how the decline was classified. Committing intent first leaves an audit trail if the gateway response never arrives. [Policy and guardrail](https://github.com/uddhav05-cyber/Recover.ai/commit/44387b1) · [Audit ordering test](https://github.com/uddhav05-cyber/Recover.ai/commit/c83375e615c58427c986089579ae83403b2be38f)
+
+## Two fixes I can point to
+
+### Prepared statements collided behind a transaction pooler
+
+The fix records `DuplicatePreparedStatementError` on the hosted Postgres path. Transaction pooling can switch the backend connection between transactions, which invalidates assumptions behind prepared-statement reuse. The fix disables both statement caches for detected pooler hosts and generates unique statement names. The commit records a migration and health check against Neon. I would add a pooler-backed smoke test before changing connection settings again. [Pooler fix](https://github.com/uddhav05-cyber/Recover.ai/commit/f1f3068c702b9e70c1b551b04f99331d8f85171c)
+
+### Dashboard reads multiplied with every row
+
+Subscriptions and exceptions fetched related rows inside their rendering loops. The rewrite selects the latest outcome in a subquery and joins the exception details in the main query. The diff shows fewer queries. There is no recorded baseline latency. I would compare query counts and p95 latency at two page sizes with representative data. [Dashboard query rewrite](https://github.com/uddhav05-cyber/Recover.ai/commit/19df022688ca8a2fd07e0811c387d664fdf8b9bf)
+
+## Failure modes and pilot requirements
+
+| Scenario | Current behavior |
+| --- | --- |
+| Razorpay redelivers the same webhook | One row per event ID. Distinct events for the same invoice still require reconciliation. |
+| The customer revokes the mandate | The guardrail blocks automated recovery and the policy routes the case to manual review. |
+| A worker stops after claiming a retry | The row can stay `executing`. Reconcile against the gateway before replaying it. The checkout has no automatic lease recovery. |
+| A new live event arrives | It is stored as `pending`. The checkout has no consumer that starts recovery for these events. The demo calls the pipeline directly. |
+
+**Auth and load.** Webhook signatures authenticate incoming requests. The backend uses configured credentials to call Razorpay. Dashboard login is demo-only and the read routes lack merchant authorization. Dashboard requests and recovery work share Postgres, with no application result cache or route-level rate limiter. Before a pilot, I would wire the consumer, add merchant authorization and rate limits, and test pending age, retry backlog, and database wait under a 10× burst with a fake gateway.
+
+**What I would measure in production.** Eligible failed payments recovered, net settled revenue after refunds and fees, and median hands-on review time. Compare against the merchant’s current process using comparable cohorts and the same follow-up window. The demo does not measure those production outcomes.

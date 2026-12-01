@@ -1,0 +1,23 @@
+## Walk through the Delhi replay
+
+1. The bundled conditions fixture supplies hourly outdoor PM₂.₅. A household member’s activities select breathing rates and concentration adjustments. Minutes outside scheduled activities count as indoor rest.
+2. The engine multiplies adjusted concentration by inhalation rate and time. It tests alternative routines, applies compatible changes in order, and recomputes the full day after each change.
+3. The UI presents the current estimate, the first swap, and the combined plan together. A bounded Gemini narration can explain the result. Schema and claim checks reject unsupported output, and a built-in template can explain the same facts. [Planner](https://github.com/uddhav05-cyber/Breathbudget/blob/fea312541daec255f15cdebc774471c5a2060ae1/engine/planner.py) · [Mobile audit capture](https://github.com/uddhav05-cyber/Breathbudget/blob/fea312541daec255f15cdebc774471c5a2060ae1/docs/screens/audit/plan-calculated/mobile-360-dark.png)
+
+## Why I made these choices
+
+I kept dose calculation and schedule checks in pure Python, with recorded conditions and a no-key path for judging and testing. That made a full-day calculation reproducible while live data and LLM availability could vary. Optional narration has a separate validation boundary. At 10× requests, I would measure external-feed cache misses and replicate the calculator only after checking shared quotas and cache behavior. [Architecture](https://github.com/uddhav05-cyber/Breathbudget/blob/fea312541daec255f15cdebc774471c5a2060ae1/docs/ARCHITECTURE.md)
+
+## Two failure cases I can point to
+
+**Two individually useful swaps can overlap.** A time shift changes the concentration a later intervention acts on. The combined plan checks slot compatibility, reapplies the calculation to the current schedule, and uses the marginal saving at that point. A separate minute ledger checks both the baseline and the final schedule. [Combined-plan change](https://github.com/uddhav05-cyber/Breathbudget/commit/f41ecce05b1992e3fb2d16a9532054a17bd2572b) · [Replay test](https://github.com/uddhav05-cyber/Breathbudget/blob/fea312541daec255f15cdebc774471c5a2060ae1/tests/test_replay_budget.py)
+
+**Narration can invent a number.** The loopback transport test exercises the real SDK with an invalid reply and verifies deterministic fallback after the corrective attempt fails. I would keep that regression check when changing prompts or providers. [Provider transport test commit](https://github.com/uddhav05-cyber/Breathbudget/commit/3015d0b6f99ddc6ae16465886c5f5a5e0fad8fb8)
+
+## What I would measure
+
+- **Time to a usable routine**, from moderated household sessions against a generic air-quality dashboard.
+- **Plan adoption**, from consented follow-up after participants pick one feasible change.
+- **p95 plan response time**, separated by replay, live conditions, and narration fallback.
+
+[Local replay, assumptions, and benchmark](https://github.com/uddhav05-cyber/Breathbudget/blob/fea312541daec255f15cdebc774471c5a2060ae1/README.md)

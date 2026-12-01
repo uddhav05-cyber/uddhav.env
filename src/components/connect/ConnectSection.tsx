@@ -32,22 +32,7 @@ export const ConnectSection = memo(function ConnectSection({ activeSection = '',
     const name = String(data.get('name') ?? '').trim();
     const email = String(data.get('email') ?? '').trim();
     const message = String(data.get('message') ?? '').trim();
-    setSending(true);
-    try {
-      const res = await fetch('/api/contact', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ topic, name, email, message, website: String(data.get('website') ?? '') }),
-      });
-      if (!res.ok) throw new Error(String(res.status));
-      toast.success('Message sent. I will reply soon.');
-      form.reset();
-    } catch {
-      toast.message('Opening your email app instead.');
-      openMail(name, message);
-    } finally {
-      setSending(false);
-    }
+    openMail(name, `${message}\n\nReply to: ${email}`);
   };
 
   return (
@@ -58,7 +43,7 @@ export const ConnectSection = memo(function ConnectSection({ activeSection = '',
       aria-labelledby="connect-heading"
       className="scroll-mt-20 border-t border-border py-12 sm:py-16"
     >
-      <p className="mb-3 font-mono text-xs uppercase tracking-wider text-muted-foreground"><span className="mr-3 text-primary">05</span>Contact</p>
+      <p className="mb-3 font-mono text-xs uppercase tracking-wider text-muted-foreground">Contact</p>
       <h2 id="connect-heading" className="font-display text-4xl leading-tight sm:text-5xl">Let&apos;s Connect</h2>
       <p className="mt-3 max-w-lg text-muted-foreground">Open to internships, collaborations and product builds. Pick a topic and tell me what you are working on.</p>
 
@@ -82,7 +67,7 @@ export const ConnectSection = memo(function ConnectSection({ activeSection = '',
           <label className="flex flex-col gap-1.5"><span className="font-mono text-xs uppercase tracking-wider text-muted-foreground">Message</span><textarea name="message" required minLength={5} maxLength={2000} rows={5} placeholder="What are you working on?" className={`${field} resize-y`} /></label>
           <input name="website" tabIndex={-1} autoComplete="off" aria-hidden="true" className="hidden" />
           <button type="submit" disabled={sending} className="w-fit rounded-full bg-foreground px-6 py-3 text-sm text-background transition-colors hover:bg-primary hover:text-primary-foreground disabled:opacity-60">
-            {sending ? 'Sending…' : 'Send message →'}
+            {sending ? 'Sending…' : 'Open email app'}
           </button>
         </form>
 

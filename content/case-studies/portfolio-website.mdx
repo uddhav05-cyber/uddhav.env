@@ -1,0 +1,23 @@
+## Walk through a recruiter visit
+
+1. Open the site from a phone. The Next.js route renders the content, while the header uses a modal mobile menu for in-page navigation.
+2. Open a project or the writing section. Project records and MDX posts are checked into the source. GitHub links take the reader to the source, and blog metadata also feeds the sitemap and RSS.
+3. Open the résumé. A bundled, versioned PDF supports direct download and opening in a separate tab. An optional Drive link reaches the latest copy, and the inline PDF viewer is available on larger screens. [Résumé route](https://github.com/uddhav05-cyber/uddhav.env/blob/3120bb1e063a3a3fa0d7d5b056b8832b53d22cab/src/app/resume/page.tsx)
+
+## Why I made these choices
+
+I used checked-in content so a recruiter does not need an account or a CMS request just to read the site. A local PDF also keeps the portfolio’s download usable if the Drive URL changes. Optional Redis can help the routes and integrations that need it. Where the cache adapter has no connection or cannot read a value, callers can fetch directly. At 10× traffic, I would measure static assets and optional upstream calls separately before changing either path. [Cache adapter](https://github.com/uddhav05-cyber/uddhav.env/blob/3120bb1e063a3a3fa0d7d5b056b8832b53d22cab/src/lib/cache/RedisCache.ts) · [Résumé delivery change](https://github.com/uddhav05-cyber/uddhav.env/commit/467dba9b5d51e256958caa08bfca5f8e2df25375)
+
+## Two failure cases I can point to
+
+**The mobile menu can leave the page locked.** The navigation regression test opens the modal, observes the background scroll lock, and checks that closing it restores the former scroll setting. I would check focus restoration and menu transitions in real mobile browsers on future navigation changes. [Mobile update](https://github.com/uddhav05-cyber/uddhav.env/commit/0cb4dcd52e50071d2ed86b8f387ffd4bdb64ba69) · [Header tests](https://github.com/uddhav05-cyber/uddhav.env/blob/3120bb1e063a3a3fa0d7d5b056b8832b53d22cab/__tests__/components/HeaderNavigation.test.tsx)
+
+**Redis is optional.** The tests clear the credentials and verify that the cache is unavailable but the fetch function still runs. A separate test makes the underlying fetch fail and expects that failure to propagate. I would also test a slow cache independently of a missing cache. [Cache tests](https://github.com/uddhav05-cyber/uddhav.env/blob/3120bb1e063a3a3fa0d7d5b056b8832b53d22cab/__tests__/infrastructure/cache/RedisCache.test.ts)
+
+## What I would measure
+
+- **Mobile p75 LCP and INP** from field data by route.
+- **Project-to-case-study engagement** from aggregate link events on the Projects page.
+- **Résumé link and download reliability** from synthetic checks plus aggregate completion events.
+
+[Local setup, configuration, and tests](https://github.com/uddhav05-cyber/uddhav.env/blob/3120bb1e063a3a3fa0d7d5b056b8832b53d22cab/README.md)

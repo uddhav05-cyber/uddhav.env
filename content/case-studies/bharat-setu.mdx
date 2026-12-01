@@ -1,0 +1,23 @@
+## Walk through a farm verification
+
+1. A field operator submits a biomass estimate for a registered farm plot. The service acquires mock optical or radar data, computes a biomass score, and compares it with the latest approved baseline.
+2. The traffic-light rule checks confidence before variance. Low-confidence imagery goes to review. With sufficient confidence, variance below 10% is green, 10–30% is yellow, and above 30% is red.
+3. The service stores the decision, explanation, and trust-score changes. Green with positive estimated carbon can then trigger a demo voucher. The village map and crisis alerts use separate aggregation and threshold services. [Verification path](https://github.com/uddhav05-cyber/Bharat_Setu/blob/3e819140efcc0299a081bfa0998c62b74914d7e4/backend/services/verification_service.py)
+
+## Why I made these choices
+
+SQLite, local storage, and an in-process event bus keep the pilot runnable without provisioning a managed database, object store, or queue. An explicit confidence gate gives reviewers a reason to question a result, even when two low-quality estimates happen to agree. At 10× concurrent field activity, I would move shared state to PostgreSQL and put settlement follow-up on a durable outbox. [Open-source design changes](https://github.com/uddhav05-cyber/Bharat_Setu/commit/95ad6386f7bf3c4c3f3cfc70cf203ee225d27a58)
+
+## Two failure cases I can point to
+
+**A neat match can come from bad imagery.** The test sends low variance with low confidence and expects yellow. Tests also pin 10% and 30% to yellow and exercise a zero satellite baseline. I would add labeled examples of unreliable imagery from field reviewers before tuning the threshold. [Threshold tests](https://github.com/uddhav05-cyber/Bharat_Setu/blob/3e819140efcc0299a081bfa0998c62b74914d7e4/backend/tests/test_traffic_light.py)
+
+**Verification can succeed while voucher issuance fails.** The service commits the verification, then catches and logs gateway errors separately. A retrying pilot worker would need idempotency by verification ID and a reconciliation test before issuing real vouchers. The checked-in gateway path is a demo adapter. [Verification commit and gateway call](https://github.com/uddhav05-cyber/Bharat_Setu/blob/3e819140efcc0299a081bfa0998c62b74914d7e4/backend/services/verification_service.py) · [Payment adapter](https://github.com/uddhav05-cyber/Bharat_Setu/blob/3e819140efcc0299a081bfa0998c62b74914d7e4/backend/adapters/payment_adapter.py)
+
+## What I would measure
+
+- **Review minutes per plot** against the existing manual process, using submission and review timestamps.
+- **False approvals and false referrals** against an independently labeled plot sample.
+- **Approved claims that reach settlement** within the agreed window, from reconciled gateway and verification records.
+
+[Local setup and pilot workflows](https://github.com/uddhav05-cyber/Bharat_Setu/blob/3e819140efcc0299a081bfa0998c62b74914d7e4/README.md)

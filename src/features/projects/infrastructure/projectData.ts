@@ -6,6 +6,7 @@ export interface ProjectRecord {
   readonly categories: string[];
   readonly languages: string[];
   readonly link?: string;
+  readonly caseStudyHref?: string;
   readonly image: string;
   readonly featured?: boolean;
   readonly demoImages?: string[];
@@ -16,12 +17,13 @@ export const PROJECT_DATA: ProjectRecord[] = [
     id: 'recover-ai',
     title: 'Recover.ai: Agentic Payment Recovery',
     summary:
-      'AI agent that detects failed Razorpay subscription payments through signature-validated, idempotent webhooks and runs a Diagnose → Decide → Guardrail → Act pipeline. A deterministic guardrail stops ambiguous LLM diagnoses from bypassing policy; every action is written to a PostgreSQL audit trail first. In a simulated 60-case batch it recovered 14 cases (23.3%, Rs 10,886) and left 46 for human review.',
+      'Recover.ai records failed Razorpay subscription payments and uses a deterministic guardrail to bound recovery actions. A seeded simulation exercised the pipeline and recovered 14 of 60 cases, with 46 unresolved or escalated.',
     date: 'Jul 2026',
     categories: ['AI Agents', 'FinTech', 'Back-end'],
     languages: ['Python', 'FastAPI', 'PostgreSQL', 'React', 'Docker', 'LLM', 'Razorpay API'],
     link: 'https://github.com/uddhav05-cyber/Recover.ai',
-    image: '/projects/recover-ai.png',
+    caseStudyHref: '/projects/recover-ai/case-study/',
+    image: '/projects/recover-ai-dashboard.png',
   },
   {
     id: 'autonomous-coding-agent',
@@ -32,7 +34,8 @@ export const PROJECT_DATA: ProjectRecord[] = [
     categories: ['AI Agents', 'Developer Tools'],
     languages: ['Python', 'Pydantic', 'pytest', 'Docker'],
     link: 'https://github.com/uddhav05-cyber/autonomous-coding-agent',
-    image: '/projects/autonomous-coding-agent.png',
+    caseStudyHref: '/projects/autonomous-coding-agent/case-study/',
+    image: '/projects/autonomous-coding-agent-cover.webp',
   },
   {
     id: 'bharat-setu',
@@ -43,7 +46,8 @@ export const PROJECT_DATA: ProjectRecord[] = [
     categories: ['Full Stack', 'Social Impact'],
     languages: ['Python', 'FastAPI', 'React', 'SQLite', 'SQLAlchemy', 'JWT'],
     link: 'https://github.com/uddhav05-cyber/Bharat_Setu',
-    image: '/projects/bharat-setu.png',
+    caseStudyHref: '/projects/bharat-setu/case-study/',
+    image: '/projects/bharat-setu-cover.webp',
   },
   {
     id: 'opspilot',
@@ -54,6 +58,7 @@ export const PROJECT_DATA: ProjectRecord[] = [
     categories: ['AI', 'IT Operations'],
     languages: ['Python', 'FastAPI', 'Docker'],
     link: 'https://github.com/uddhav05-cyber/OpsPilot',
+    caseStudyHref: '/projects/opspilot/case-study/',
     image: 'https://opengraph.githubassets.com/1/uddhav05-cyber/OpsPilot',
   },
   {
@@ -65,6 +70,7 @@ export const PROJECT_DATA: ProjectRecord[] = [
     categories: ['Web Development', 'Minimal App'],
     languages: ['Next.js', 'TailwindCSS', 'TypeScript', 'Redis'],
     link: 'https://github.com/uddhav05-cyber/uddhav.env',
+    caseStudyHref: '/projects/portfolio-website/case-study/',
     image: 'https://opengraph.githubassets.com/1/uddhav05-cyber/uddhav.env',
     featured: true,
   },
@@ -77,6 +83,7 @@ export const PROJECT_DATA: ProjectRecord[] = [
     categories: ['Air Quality', 'Data'],
     languages: ['Python'],
     link: 'https://github.com/uddhav05-cyber/Breathbudget',
+    caseStudyHref: '/projects/breathbudget/case-study/',
     image: 'https://opengraph.githubassets.com/1/uddhav05-cyber/Breathbudget',
   },
 ];

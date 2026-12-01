@@ -1,0 +1,23 @@
+## Walk through an on-call question
+
+1. OpsPilot loads JSON runbooks at startup and builds a TF-IDF index. An operator sends a question to FastAPI with the configured API key.
+2. The answer route checks its cache. A miss reaches the retriever, which expands supported abbreviations, ranks the runbooks, and applies a minimum relevance score.
+3. The pipeline returns an insufficient-context response if no source clears that score. Otherwise the selected runbook text goes to a provider and the response includes citations assembled from retrieval. [Answering pipeline](https://github.com/uddhav05-cyber/OpsPilot/blob/0aeb36de8866bad40b0dfa1de34786445ba20fbe/src/opsilot/answering/pipeline.py)
+
+## Why I made these choices
+
+A checked-in corpus and an in-process lexical index keep the system usable offline with a mock provider. This is cheap to reproduce and gives a stable baseline for comparing provider quality. The price is that an uncommon phrasing can defeat lexical matching. At 10× traffic I would separate warm-cache and cold-provider benchmarks, then examine replica-wide rate limits and corpus versioning before sharing answer caches. [Evaluation guide](https://github.com/uddhav05-cyber/OpsPilot/blob/0aeb36de8866bad40b0dfa1de34786445ba20fbe/docs/evaluation.md)
+
+## Two failure cases I can point to
+
+**Normalization can erase the distinction between opposite operations.** A question containing both “enable” and “disable” should bypass caching. A regression test writes such a question and expects a cache miss. I would add an operator-reviewed set of negated and similar workflows before changing normalization. [Cache test](https://github.com/uddhav05-cyber/OpsPilot/blob/0aeb36de8866bad40b0dfa1de34786445ba20fbe/tests/test_cache.py)
+
+**A missing runbook file leaves the service unable to answer.** Startup now validates that the configured path is a file. Tests exercise missing paths and directories so bad configuration fails early with a diagnosis. I would make the deployment smoke test load the packaged corpus and answer one known question with the mock provider. [Reproducibility and startup changes](https://github.com/uddhav05-cyber/OpsPilot/commit/0aeb36de8866bad40b0dfa1de34786445ba20fbe) · [Startup tests](https://github.com/uddhav05-cyber/OpsPilot/blob/0aeb36de8866bad40b0dfa1de34786445ba20fbe/tests/test_new_features.py)
+
+## What I would measure
+
+- **Median time to a usable procedure**, measured from operator trials against manual runbook search.
+- **Citation correctness and abstention**, scored on a held-out, operator-labeled set.
+- **p95 response latency**, measured separately for warm cache, cold cache, and each provider.
+
+Run the bundled evaluator with the mock provider before using live telemetry or calling a paid model. [Evaluation commands](https://github.com/uddhav05-cyber/OpsPilot/blob/0aeb36de8866bad40b0dfa1de34786445ba20fbe/docs/evaluation.md)
